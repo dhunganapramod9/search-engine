@@ -1,18 +1,23 @@
-# Semantic Document Search Engine (Flask)
+# Semantic Document Search
 
-This project is a backend-first semantic search API for uploaded documents. It ingests TXT, PDF, and DOCX files asynchronously, extracts and chunks text, creates vector embeddings, and returns hybrid-ranked search results with snippets. The codebase is intentionally compact and structured to highlight API design, ingestion pipelines, ranking quality, persistence, and operational reliability.
+[API endpoints](#api-endpoints) · [Local setup](#local-setup) · [Ranking evaluation](#reproducing-the-sample-evaluation)
+
+Upload TXT, PDF or DOCX files to a Flask API and track ingestion through a job ID.
+Background workers split documents into chunks and store their Sentence Transformers
+embeddings in SQLite. Search combines cosine similarity with keyword overlap and
+returns snippets with both scores. Request IDs connect HTTP responses to latency logs.
 
 ## Key Backend Features
 
 - Flask REST API with clear endpoint contracts and JSON responses
 - Asynchronous ingestion jobs (`queued` -> `processing` -> `completed/failed`)
-- Hybrid retrieval (semantic + lexical) with reranking
+- Hybrid retrieval with configurable semantic and lexical weights
 - Text normalization and chunking for retrieval quality
 - Semantic ranking with Sentence Transformers embeddings plus score breakdown
 - SQLite persistence for document metadata and chunk index
 - Structured request logging with request IDs and latency tracking
 - OpenAPI contract (`/openapi.json`) + Swagger UI (`/docs`)
-- Evaluation harness for `precision@k` and `MRR`
+- Document-level Precision@3 and MRR on a [labeled sample](eval/sample_queries.json)
 - Production-minded validation and error handling
 - Pytest suite covering ingestion, extraction, search, and API behavior
 
@@ -48,7 +53,7 @@ Data flow:
 1. `POST /documents` creates an ingestion job and returns a `job_id`.
 2. Job pipeline extracts text, normalizes/chunks it, creates embeddings, and persists indexed chunks in SQLite.
 3. `GET /jobs/<id>` exposes status and resulting `document_id`.
-4. `GET /search` runs hybrid retrieval and reranking for ranked snippets.
+4. `GET /search` runs hybrid retrieval for ranked snippets.
 
 ## API Endpoints
 
@@ -78,7 +83,7 @@ Response:
 Check ingestion progress and final status.
 
 ### `GET /search?q=...`
-Run hybrid semantic + lexical search with reranking.
+Run hybrid semantic and keyword search.
 
 Request:
 ```bash
@@ -144,7 +149,7 @@ Optional environment variables:
 
 Run:
 ```bash
-pytest -q
+python -m pytest -q
 ```
 
 The test suite covers ingestion persistence, file extraction, semantic ranking behavior, and API endpoint contracts.
@@ -153,6 +158,23 @@ Evaluation metrics:
 ```bash
 python scripts/evaluate.py --eval-file eval/sample_queries.json
 ```
+
+### Reproducing the sample evaluation
+
+The evaluation command above ingests eight inline documents into a temporary SQLite
+index. Six hand-labeled queries refer to filenames. Your uploads and index stay
+untouched. For an existing index, supply a JSON file containing only a `queries`
+array with `query` and `relevant_document_ids` fields per entry.
+
+The evaluator ranks the full index using the configured hybrid weights. Each
+document counts once at its highest-ranked chunk. Precision@3 divides hits by
+three even when fewer results exist. MRR averages the reciprocal rank of the
+first relevant document across queries, with zero for a miss.
+
+With all-MiniLM-L6-v2, Sentence Transformers 5.1.1 and default weights, the
+sample yielded Precision@3 of 0.5000 and MRR of 1.0000. Nine total relevance
+labels across six queries cap mean Precision@3 at 0.5000. This is a small
+reproducibility check. Use a larger independent dataset to estimate real-world quality.
 
 ## Example Use Case
 

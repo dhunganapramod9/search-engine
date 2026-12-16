@@ -1,12 +1,20 @@
 {
+  "documents": {
+    "cache.txt": "A Python backend caches API responses in Redis with a time to live to reduce latency.",
+    "index.txt": "Adding a database index speeds up slow SQL queries and reduces response latency.",
+    "queue.txt": "A Python background worker processes uploaded PDF files asynchronously using a task queue.",
+    "pdf.txt": "Document ingestion extracts text from PDF files before splitting the content into chunks.",
+    "vectors.txt": "Semantic search ranks documents by cosine similarity between sentence embeddings.",
+    "keywords.txt": "Keyword search ranks documents by matching the exact words in a query.",
+    "trace.txt": "Request tracing correlates Flask API logs using request IDs and records response latency.",
+    "backup.txt": "Daily database backups allow recovery from accidental data loss."
+  },
   "queries": [
-    {
-      "query": "semantic ranking and search",
-      "relevant_document_ids": [1]
-    },
-    {
-      "query": "backend API design",
-      "relevant_document_ids": [1]
-    }
+    {"query": "how to rank documents for search", "relevant_documents": ["vectors.txt", "keywords.txt"]},
+    {"query": "processing uploaded PDF documents", "relevant_documents": ["queue.txt", "pdf.txt"]},
+    {"query": "reduce response latency", "relevant_documents": ["cache.txt", "index.txt"]},
+    {"query": "follow an API request across logs", "relevant_documents": ["trace.txt"]},
+    {"query": "recover lost database records", "relevant_documents": ["backup.txt"]},
+    {"query": "find similar sentences using vectors", "relevant_documents": ["vectors.txt"]}
   ]
 }
